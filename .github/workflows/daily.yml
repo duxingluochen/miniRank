@@ -6,8 +6,8 @@ on:
 
 permissions:
   contents: write               # 允许 push data.sqlite 和 index.html
-  pages: write                  # 允许部署 Pages
-  id-token: write               # Pages OIDC 部署必需
+  #pages: write                  # 允许部署 Pages
+  #id-token: write               # Pages OIDC 部署必需
 
 concurrency:
   group: daily-scene
