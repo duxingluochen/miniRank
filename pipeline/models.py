@@ -1,7 +1,6 @@
 # pipeline/models.py
 from __future__ import annotations
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from enum import Enum
 from pydantic import BaseModel, Field
 
@@ -16,7 +15,6 @@ class Monetization(str, Enum):
 
 
 class Scene(BaseModel):
-    """LLM 结构化抽取的输出模型。"""
     target_user: str = Field(
         description="具体角色，如'独立开发者'、'远程团队 PM'。禁止写'所有人'或'用户'"
     )
@@ -26,20 +24,18 @@ class Scene(BaseModel):
     monetization: Monetization = Field(
         description="变现方式。无法从原文判断时填 unknown"
     )
-    confidence: float = Field(
-        ge=0.0, le=1.0,
-        description="你对本次抽取整体准确度的置信度"
-    )
+    confidence: float = Field(ge=0.0, le=1.0)
 
 
 @dataclass
 class RawItem:
     """三个 fetcher 的统一输出接口。"""
-    source: str          # "producthunt" | "appstore" | "sspai"
-    source_id: str       # PH slug / App Store trackId / 少数派文章 id
+    source: str                       # "producthunt" | "appstore" | "sspai"
+    source_id: str                    # PH slug / country:chart:trackId / 少数派文章 id
     title: str
-    raw_text: str        # 用于 LLM 抽取的原始文本
+    raw_text: str
     url: str = ""
+    categories: list[str] = field(default_factory=list)  # 主导分类在 [0]
     extra: dict = field(default_factory=dict)
 
 
@@ -51,6 +47,7 @@ CREATE TABLE IF NOT EXISTS items (
     title TEXT,
     raw_text TEXT,
     url TEXT,
+    categories TEXT,                 -- JSON 数组，主导分类在 [0]
     target_user TEXT,
     problem_solved TEXT,
     monetization TEXT,
@@ -58,4 +55,6 @@ CREATE TABLE IF NOT EXISTS items (
     fetched_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(source, source_id)
 );
+CREATE INDEX IF NOT EXISTS idx_items_source_date
+  ON items(source, date(fetched_at));
 """

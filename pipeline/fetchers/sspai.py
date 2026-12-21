@@ -5,7 +5,29 @@ from pipeline.models import RawItem
 
 BASE = "https://sspai.com/api/v1/bullet/search/page/get"
 PAGE_SIZE = 20
-MAX_PAGES = 3  # 每天 60 条左右，足够覆盖
+MAX_PAGES = 3
+MAX_TAGS = 3
+
+
+def _extract_tags(row: dict) -> list[str]:
+    raw = row.get("tags") or row.get("tag") or []
+    tags: list[str] = []
+    for t in raw:
+        if isinstance(t, dict):
+            name = (t.get("name") or t.get("title") or "").strip()
+        else:
+            name = str(t).strip()
+        if name:
+            tags.append(name)
+        if len(tags) >= MAX_TAGS:
+            break
+    if not tags:
+        cat = (row.get("category") or {}).get("name") if isinstance(
+            row.get("category"), dict
+        ) else row.get("category")
+        if cat:
+            tags.append(str(cat).strip())
+    return tags
 
 
 def fetch() -> list[RawItem]:
@@ -49,6 +71,7 @@ def fetch() -> list[RawItem]:
                     title=title,
                     raw_text=raw_text,
                     url=f"https://sspai.com/post/{article_id}",
+                    categories=_extract_tags(row),
                 )
             )
     return items

@@ -2,10 +2,13 @@
 from __future__ import annotations
 import logging
 import sqlite3
+import json
+from pipeline.fetchers import appstore as appstore_fetcher
 from pipeline.models import CREATE_TABLE_SQL, RawItem
 from pipeline.fetchers import producthunt, appstore, sspai
 from pipeline import extractor, render
 
+items = appstore_fetcher.fetch(countries=("us","cn"))
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
@@ -21,19 +24,19 @@ def _insert(conn: sqlite3.Connection, item: RawItem, scene) -> None:
     conn.execute(
         """
         INSERT OR IGNORE INTO items
-          (source, source_id, title, raw_text, url,
+          (source, source_id, title, raw_text, url, categories,
            target_user, problem_solved, monetization, confidence)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             item.source, item.source_id, item.title, item.raw_text, item.url,
+            json.dumps(item.categories, ensure_ascii=False),
             scene.target_user if scene else None,
             scene.problem_solved if scene else None,
             scene.monetization.value if scene else None,
             scene.confidence if scene else 0.0,
         ),
     )
-
 
 def _process(conn: sqlite3.Connection, item: RawItem) -> bool:
     """返回 True 表示实际写入了新行。"""

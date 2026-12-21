@@ -5,6 +5,7 @@ import httpx
 from pipeline.models import RawItem
 
 PH_ENDPOINT = "https://api.producthunt.com/v2/api/graphql"
+MAX_TOPICS = 3
 
 QUERY = """
 query FeaturedPosts($first: Int!) {
@@ -16,11 +17,27 @@ query FeaturedPosts($first: Int!) {
         tagline
         description
         url
+        topics(first: 5) {
+          edges { node { name slug } }
+        }
       }
     }
   }
 }
 """
+
+
+def _extract_categories(node: dict) -> list[str]:
+    """取前 MAX_TOPICS 个 topic 名称；顺序即 PH 的相关度排序。"""
+    edges = node.get("topics", {}).get("edges", []) or []
+    cats = []
+    for e in edges:
+        name = (e.get("node") or {}).get("name", "").strip()
+        if name:
+            cats.append(name)
+        if len(cats) >= MAX_TOPICS:
+            break
+    return cats
 
 
 def fetch(limit: int = 50) -> list[RawItem]:
@@ -52,6 +69,7 @@ def fetch(limit: int = 50) -> list[RawItem]:
                 title=node["name"],
                 raw_text=raw_text,
                 url=node.get("url", ""),
+                categories=_extract_categories(node),
             )
         )
     return items
