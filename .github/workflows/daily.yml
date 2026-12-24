@@ -22,11 +22,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
+      - name: Debug package layout
+        run: |
+            find . -maxdepth 3 -name "pipeline" -type d
+            ls -la pipeline/
+            ls -la pipeline/fetchers/
+            python -c "import pipeline; print(pipeline.__file__)"
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+          python -m pip install -e .
       - name: Verify package layout
         run: |
           ls -la pipeline/
